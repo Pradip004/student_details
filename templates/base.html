@@ -3,23 +3,191 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Smart Student AI{% endblock %}</title>
+  <title>{% block title %}Smart Person AI{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #17233c;
+      --muted: #718096;
+      --primary: #4f46e5;
+      --primary-dark: #3d35c5;
+      --line: #e8edf5;
+      --canvas: #f5f7fb;
+    }
+    body {
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: -.01em;
+    }
+    .app-navbar {
+      background: rgba(255, 255, 255, .94);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 4px 18px rgba(27, 44, 80, .035);
+      backdrop-filter: blur(14px);
+    }
+    .app-navbar .container {
+      min-height: 72px;
+      max-width: 1440px;
+    }
+    .navbar-brand {
+      align-items: center;
+      color: var(--ink) !important;
+      display: inline-flex;
+      font-size: 1rem;
+      font-weight: 750;
+      gap: .7rem;
+      letter-spacing: -.035em;
+    }
+    .brand-mark {
+      align-items: center;
+      background: linear-gradient(145deg, #655df6, #4038c8);
+      border-radius: 12px;
+      box-shadow: 0 5px 12px rgba(79, 70, 229, .24);
+      color: #fff;
+      display: inline-flex;
+      height: 36px;
+      justify-content: center;
+      width: 36px;
+    }
+    .brand-name small {
+      color: #8490a5;
+      display: block;
+      font-size: .62rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      line-height: 1.15;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+    .app-navbar .nav-link {
+      border-radius: 9px;
+      color: #66738a;
+      font-size: .9rem;
+      font-weight: 600;
+      margin: 0 .15rem;
+      padding: .6rem .85rem;
+      transition: background .15s ease, color .15s ease;
+    }
+    .app-navbar .nav-link:hover,
+    .app-navbar .nav-link.active {
+      background: #f0efff;
+      color: var(--primary);
+    }
+    .app-main {
+      max-width: 1440px;
+      min-height: calc(100vh - 72px);
+      padding-bottom: 3rem;
+      padding-top: 2.25rem;
+    }
+    .eyebrow {
+      color: var(--primary);
+      font-size: .72rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .page-title {
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-weight: 750;
+      letter-spacing: -.045em;
+    }
+    .text-secondary { color: var(--muted) !important; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 8px 26px rgba(28, 44, 76, .045);
+    }
+    .btn {
+      border-radius: 9px;
+      font-weight: 650;
+      padding: .55rem .9rem;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 4px 10px rgba(79, 70, 229, .15);
+    }
+    .btn-primary:hover,
+    .btn-primary:focus {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+    }
+    .btn-outline-primary {
+      border-color: #d7d4ff;
+      color: var(--primary);
+    }
+    .form-control, .form-select {
+      border-color: #dfe5ef;
+      border-radius: 9px;
+      min-height: 44px;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: #a6a1fb;
+      box-shadow: 0 0 0 .22rem rgba(79, 70, 229, .11);
+    }
+    .form-label { color: #33415c; font-size: .88rem; font-weight: 650; }
+    .table { --bs-table-bg: #fff; --bs-table-striped-bg: #fafbfe; }
+    .table > :not(caption) > * > * { border-bottom-color: #edf0f6; padding: .9rem 1rem; }
+    .table thead th,
+    .table thead.table-dark th {
+      background: #f7f8fc;
+      border-bottom: 1px solid var(--line);
+      color: #7a879b;
+      font-size: .69rem;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .table tbody td { color: #46536b; font-size: .9rem; }
+    .table tbody tr:last-child td { border-bottom: 0; }
+    .alert { border: 0; border-radius: 12px; }
+    .stat-card { height: 100%; padding: 1.15rem 1.25rem; }
+    .stat-label { color: var(--muted); font-size: .8rem; font-weight: 650; }
+    .stat-value { color: var(--ink); font-size: 1.7rem; font-weight: 750; letter-spacing: -.04em; }
+    .search-history-card { position: sticky; top: 96px; }
+    .search-history-list { max-height: 65vh; overflow-y: auto; }
+    .search-history-list .list-group-item {
+      border: 0;
+      border-radius: 9px;
+      color: #5e6b81;
+      font-size: .84rem;
+      margin-bottom: .15rem;
+      padding: .68rem .72rem;
+    }
+    .search-history-list .list-group-item:hover { background: #f5f6fb; color: var(--ink); }
+    .search-history-list .list-group-item.active {
+      background: #eeedff;
+      color: var(--primary-dark);
+      font-weight: 650;
+    }
+    @media (max-width: 767.98px) {
+      .app-navbar .container { min-height: auto; padding-bottom: .55rem; padding-top: .55rem; }
+      .app-navbar .navbar-nav { flex-direction: row; flex-wrap: wrap; gap: .1rem !important; }
+      .app-navbar .nav-link { font-size: .81rem; padding: .45rem .6rem; }
+      .app-main { padding-top: 1.4rem; }
+      .search-history-card { position: static; }
+      .search-history-list { max-height: 210px; }
+    }
+  </style>
 </head>
-<body class="bg-light">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<body>
+<nav class="navbar navbar-expand-lg app-navbar">
   <div class="container">
-    <a class="navbar-brand" href="{% url 'home' %}">Smart Student AI</a>
-    <ul class="navbar-nav me-auto flex-row gap-3">
-      <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Ask AI</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">Student Directory</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'student_add' %}">Add Student</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'import_excel' %}">Import Excel</a></li>
+    <a class="navbar-brand" href="{% url 'home' %}">
+      <span class="brand-mark">P</span>
+      <span class="brand-name">Person<span class="text-primary">AI</span><small>People workspace</small></span>
+    </a>
+    <ul class="navbar-nav ms-auto flex-row gap-2">
+      <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'ask_ai' or request.resolver_match.url_name == 'ai_results' %}active{% endif %}" href="{% url 'home' %}">Ask AI</a></li>
+      <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Directory</a></li>
+      <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'student_add' %}active{% endif %}" href="{% url 'student_add' %}">Add person</a></li>
     </ul>
-    
   </div>
 </nav>
-<main class="container py-4">
+<main class="container app-main">
   {% for message in messages %}
     <div class="alert alert-{{ message.tags }}">{{ message }}</div>
   {% endfor %}

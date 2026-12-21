@@ -1,12 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card border-danger"><div class="card-body">
-  <h5 class="text-danger">Delete student?</h5>
-  <p>Delete <strong>{{ student.full_name }}</strong> ({{ student.roll_number }})? This cannot be undone.</p>
-  <form method="post">
-    {% csrf_token %}
-    <button class="btn btn-danger">Yes, delete</button>
-    <a class="btn btn-secondary" href="{% url 'dashboard' %}">Cancel</a>
-  </form>
-</div></div>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-danger-subtle">
+      <div class="card-body p-4 p-md-5">
+        <p class="eyebrow text-danger mb-2">Confirm action</p>
+        <h1 class="h3 fw-bold mb-3">Delete this person?</h1>
+        <p class="text-secondary">You’re about to permanently delete <strong class="text-dark">{{ student.full_name }}</strong>
+          ({{ student.roll_number }}). This action cannot be undone.</p>
+        <form method="post" class="d-flex gap-2 mt-4">
+          {% csrf_token %}
+          <button class="btn btn-danger" type="submit">Yes, delete person</button>
+          <a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

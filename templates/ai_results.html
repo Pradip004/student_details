@@ -1,43 +1,80 @@
 {% extends "base.html" %}
+{% block title %}Search Results | Smart Person AI{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <p class="text-primary fw-semibold text-uppercase small mb-1">AI search results</p>
-    <h1 class="h3 mb-1">Matching students</h1>
-    {% if question %}<p class="text-secondary mb-0">Your search: “{{ question }}”</p>{% endif %}
-  </div>
-  <a class="btn btn-outline-primary" href="{% url 'ask_ai' %}">New AI search</a>
-</div>
+<div class="row g-4">
+  {% include "_search_history.html" %}
+  <section class="col-lg-9">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <p class="eyebrow mb-2">AI search results</p>
+        <h1 class="page-title mb-2">Matching people</h1>
+        {% if question %}<p class="text-secondary mb-0">{{ question }}</p>{% endif %}
+      </div>
+      <a class="btn btn-outline-primary" href="{% url 'ask_ai' %}">+ New search</a>
+    </div>
 
-<div class="mb-3">
-  <strong>Interpreted filters:</strong>
-  {% for key, value in filters.items %}<span class="badge bg-primary">{{ key }} = {{ value }}</span> {% endfor %}
-  {% for warning in warnings %}<div class="text-warning small">{{ warning }}</div>{% endfor %}
-</div>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-  <span>{{ results|length }} record{{ results|length|pluralize }} found</span>
-  <div>
-    <a class="btn btn-sm btn-success" href="{% url 'export_report' 'xlsx' %}">Excel</a>
-    <a class="btn btn-sm btn-primary" href="{% url 'export_report' 'docx' %}">Word</a>
-    <a class="btn btn-sm btn-danger" href="{% url 'export_report' 'pdf' %}">PDF</a>
-  </div>
-</div>
-<div class="table-responsive rounded-3 shadow-sm">
-  <table class="table table-striped bg-white align-middle mb-0">
-    <thead class="table-dark">
-      <tr><th>Roll No</th><th>Name</th><th>Department</th><th>Class</th><th>Marks</th><th>Attendance</th><th>Fees</th></tr>
-    </thead>
-    <tbody>
-    {% for s in results %}
-      <tr>
-        <td>{{ s.roll_number }}</td><td>{{ s.full_name }}</td><td>{{ s.department }}</td>
-        <td>{{ s.class_name|default:"&mdash;" }}</td><td>{{ s.marks }}</td><td>{{ s.attendance }}%</td>
-        <td>{% if s.fees_paid %}Paid{% else %}Pending{% endif %}</td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="7" class="text-center text-muted py-4">No matching students.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 p-md-4">
+        <div>
+          <div class="stat-label mb-1">People found</div>
+          <div class="stat-value">{{ results|length }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-success" href="{% url 'export_report' 'xlsx' %}">Export Excel</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'export_report' 'docx' %}">Export Word</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'export_report' 'pdf' %}">Export PDF</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-body p-3 p-md-4">
+        <div class="small fw-bold text-secondary mb-2">SEARCH FILTERS</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for key, value in filters.items %}
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">{{ key }} <span class="text-primary">=</span> {{ value }}</span>
+          {% endfor %}
+        </div>
+        {% for warning in warnings %}<div class="text-warning-emphasis small mt-2">{{ warning }}</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card border-0 overflow-hidden">
+      <div class="card-body px-4 py-3">
+        <h2 class="h5 fw-bold mb-0">People matching your search</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr><th>Roll no.</th><th>Person</th><th>Department</th><th>Class</th><th>Marks</th><th>Attendance</th><th>Fees</th></tr>
+          </thead>
+          <tbody>
+          {% for s in results %}
+            <tr>
+              <td class="fw-semibold">{{ s.roll_number }}</td>
+              <td><span class="fw-semibold text-dark">{{ s.full_name }}</span></td>
+              <td>{{ s.department }}</td>
+              <td>{{ s.class_name|default:"—" }}</td>
+              <td>{{ s.marks }}</td>
+              <td>{{ s.attendance }}%</td>
+              <td>
+                {% if s.fees_paid %}
+                  <span class="badge rounded-pill text-bg-success-subtle text-success-emphasis">Paid</span>
+                {% else %}
+                  <span class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis">Pending</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center py-5">
+              <div class="fw-semibold text-dark mb-1">No matching people</div>
+              <div class="small text-secondary">Try another question or adjust your search.</div>
+            </td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </div>
 {% endblock %}

@@ -1,8 +1,8 @@
-# Smart Student AI
+# Smart Person AI
 
-Django app for searching and managing student records. Application pages are
-public: anyone can view, add, edit, delete, import, and export student records.
-Do not use this deployment mode with private student data.
+Django app for searching and managing person records. Application pages are
+public: anyone can view, add, edit, delete, import, and export person records.
+Do not use this deployment mode with private person data.
 
 ## Local development
 

@@ -18,6 +18,8 @@ class Student(models.Model):
 
     class Meta:
         ordering = ["roll_number"]
+        verbose_name = "person"
+        verbose_name_plural = "people"
 
     def __str__(self):
         return f"{self.roll_number} - {self.full_name}"

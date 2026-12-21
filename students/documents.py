@@ -1,6 +1,8 @@
 """Extract searchable text from supported Ask AI document uploads."""
 from pathlib import PurePath
 from zipfile import BadZipFile
+import html
+import re
 
 from docx import Document
 from lxml.etree import XMLSyntaxError
@@ -11,6 +13,10 @@ from pypdf.errors import FileNotDecryptedError, PdfReadError
 
 
 MAX_EXTRACTED_CHARACTERS = 12000
+TEXT_EXTENSIONS = {
+    ".txt", ".csv", ".json", ".md", ".markdown", ".rtf", ".html",
+    ".htm", ".xml",
+}
 
 
 class DocumentReadError(Exception):
@@ -60,8 +66,15 @@ def extract_document_text(uploaded_file):
                 text = "\n".join(parts)
             finally:
                 workbook.close()
-        else:
+        elif extension in TEXT_EXTENSIONS:
             text = uploaded_file.read().decode("utf-8-sig")
+            if extension in {".html", ".htm"}:
+                text = re.sub(r"<[^>]+>", " ", text)
+                text = html.unescape(text)
+        else:
+            raise DocumentReadError(
+                "Unsupported file type. Upload PDF, Word, Excel, CSV, or a text-based file."
+            )
     except (BadZipFile, FileNotDecryptedError, InvalidFileException, PdfReadError,
             UnicodeDecodeError, ValueError, KeyError, XMLSyntaxError) as exc:
         raise DocumentReadError(

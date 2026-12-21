@@ -15,7 +15,7 @@ class StudentForm(forms.ModelForm):
         for name, field in self.fields.items():
             field.widget.attrs["class"] = "form-check-input" if name == "fees_paid" else "form-control"
         self.fields["roll_number"].error_messages["unique"] = (
-            "A student with this roll number already exists.")
+            "A person with this roll number already exists.")
 
 
 class ExcelImportForm(forms.Form):
@@ -31,6 +31,29 @@ class ExcelImportForm(forms.Form):
 
 
 class AskAIForm(forms.Form):
-    question = forms.CharField(max_length=300, widget=forms.Textarea(attrs={
+    question = forms.CharField(max_length=300, required=False, widget=forms.Textarea(attrs={
         "rows": 2, "class": "form-control",
-        "placeholder": "e.g. Find CSE students with marks above 80"}))
+        "placeholder": "e.g. Find CSE people with marks above 80"}))
+    file = forms.FileField(
+        required=False,
+        label="Search with a file",
+        help_text="PDF, Word, Excel, CSV, text, JSON, HTML, XML, RTF, or Markdown",
+        widget=forms.ClearableFileInput(attrs={
+            "class": "form-control",
+            "accept": ".pdf,.docx,.xlsx,.csv,.txt,.json,.md,.markdown,.rtf,.html,.htm,.xml",
+        }),
+    )
+
+    def clean_file(self):
+        uploaded = self.cleaned_data.get("file")
+        if uploaded is None:
+            return None
+        if uploaded.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("File is larger than 5 MB.")
+        return uploaded
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("question") and not cleaned.get("file"):
+            raise forms.ValidationError("Enter a question or upload a file.")
+        return cleaned

@@ -25,7 +25,7 @@ def _row(s):
 def build_xlsx(students):
     wb = Workbook()
     ws = wb.active
-    ws.title = "Students"
+    ws.title = "People"
     ws.append(HEADERS)
     for cell in ws[1]:
         cell.font = Font(bold=True)
@@ -49,7 +49,7 @@ def build_docx(students):
     section = doc.sections[0]
     section.orientation = WD_ORIENT.LANDSCAPE
     section.page_width, section.page_height = section.page_height, section.page_width
-    doc.add_heading("Student Report", level=1)
+    doc.add_heading("Person Report", level=1)
     doc.add_paragraph(f"Generated: {datetime.now():%d %b %Y, %H:%M}")
     table = doc.add_table(rows=1, cols=len(HEADERS))
     table.style = "Table Grid"
@@ -69,7 +69,7 @@ def build_docx(students):
 def build_pdf(students):
     buf = BytesIO()
     pdf = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=24, rightMargin=24,
-                            topMargin=24, bottomMargin=24, title="Student Report")
+                            topMargin=24, bottomMargin=24, title="Person Report")
     styles = getSampleStyleSheet()
     cell_style = styles["BodyText"]
     cell_style.fontSize = 8
@@ -86,7 +86,7 @@ def build_pdf(students):
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f2f5f9")]),
     ]))
     pdf.build([
-        Paragraph("Student Report", styles["Title"]),
+        Paragraph("Person Report", styles["Title"]),
         Paragraph(f"Generated: {datetime.now():%d %b %Y, %H:%M} | Records: {len(students)}",
                   styles["Normal"]),
         Spacer(1, 10), table,

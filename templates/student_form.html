@@ -1,24 +1,76 @@
 {% extends "base.html" %}
+{% block title %}{{ title }} | Smart Person AI{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-7">
-  <div class="card shadow-sm"><div class="card-body p-4">
-    <h4 class="mb-3">{{ title }}</h4>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {% for field in form %}
-        <div class="mb-3 {% if field.name == 'fees_paid' %}form-check{% endif %}">
-          {% if field.name == 'fees_paid' %}
-            {{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {% else %}
-            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-          {% endif %}
-          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+<div class="mb-4">
+  <p class="eyebrow mb-2">People workspace</p>
+  <h1 class="page-title mb-2">{{ title }}</h1>
+  <p class="text-secondary mb-0">Add a record manually or bring in multiple people from an Excel workbook.</p>
+</div>
+<div class="row g-4 align-items-stretch">
+  <section class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-body p-4 p-md-5">
+        <div class="mb-4">
+          <h2 class="h5 fw-bold mb-1">Person details</h2>
+          <p class="small text-secondary mb-0">Enter contact details and academic information for this record.</p>
         </div>
-      {% endfor %}
-      <button class="btn btn-primary">Save</button>
-      <a class="btn btn-secondary" href="{% url 'dashboard' %}">Cancel</a>
-    </form>
-  </div></div>
-</div></div>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row">
+          {% for field in form %}
+            <div class="mb-3 {% if field.name == 'fees_paid' %}col-12 form-check{% else %}col-md-6{% endif %}">
+              {% if field.name == 'fees_paid' %}
+                {{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% else %}
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          </div>
+          <div class="d-flex gap-2 mt-2">
+            <button class="btn btn-primary px-4" type="submit">Save person</button>
+            <a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% if import_form %}
+  <aside class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <span class="brand-mark" aria-hidden="true">↑</span>
+          <div>
+            <h2 class="h5 fw-bold mb-1">Import from Excel</h2>
+            <p class="small text-secondary mb-0">Add or update multiple people at once.</p>
+          </div>
+        </div>
+        <div class="rounded-3 bg-light p-3 mb-4">
+          <p class="small mb-2"><strong>Required:</strong> {{ required|join:", " }}</p>
+          <p class="small text-secondary mb-0"><strong>Optional:</strong> {{ optional|join:", " }}</p>
+        </div>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="import_persons" value="1">
+          {{ import_form.file }}
+          {% for error in import_form.file.errors %}
+            <div class="text-danger small mt-1">{{ error }}</div>
+          {% endfor %}
+          <button class="btn btn-outline-primary mt-3" type="submit">Upload workbook</button>
+        </form>
+        {% if import_result %}
+        <div class="alert alert-info mt-4 mb-0">
+          {{ import_result.created }} created, {{ import_result.updated }} updated,
+          {{ import_result.errors|length }} skipped
+          <ul class="small mt-2 mb-0">{% for error in import_result.errors|slice:":30" %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+  {% endif %}
+</div>
 {% endblock %}

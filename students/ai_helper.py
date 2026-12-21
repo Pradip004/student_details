@@ -11,7 +11,7 @@ class AIServiceError(Exception):
     pass
 
 
-PROMPT_TEMPLATE = """You convert a question about students into a JSON filter object.
+PROMPT_TEMPLATE = """You convert a question about people into a JSON filter object.
 Reply with ONE JSON object only. No explanation, no markdown.
 
 Allowed keys (omit any key the question does not mention):
@@ -28,11 +28,11 @@ Allowed keys (omit any key the question does not mention):
 - "export_format": "xlsx", "docx" or "pdf" (only if a file is requested)
 
 Examples:
-Question: Find CSE students with marks above 80
+Question: Find CSE people with marks above 80
 {{"department": "CSE", "marks_gt": 80}}
-Question: Show students with attendance below 75 percent
+Question: Show people with attendance below 75 percent
 {{"attendance_lt": 75}}
-Question: Show students with pending fees
+Question: Show people with pending fees
 {{"fees_paid": false}}
 Question: Find Priya in ECE
 {{"name": "Priya", "department": "ECE"}}
