@@ -46,7 +46,8 @@ environment variables before deploying:
 
 - `DJANGO_SECRET_KEY`: a newly generated, private Django secret.
 - `DJANGO_DEBUG`: `false`.
-- `DATABASE_URL`: the connection string for a persistent PostgreSQL database.
+- `DATABASE_URL`: the connection string for a persistent MySQL or PostgreSQL
+  database.
 - `DATABASE_SSL_CA_CERT_BASE64`: optional base64-encoded PEM CA certificate
   when the database uses a private or self-signed CA.
 - `OLLAMA_URL`: a publicly reachable Ollama `/api/generate` endpoint.
