@@ -47,6 +47,8 @@ environment variables before deploying:
 - `DJANGO_SECRET_KEY`: a newly generated, private Django secret.
 - `DJANGO_DEBUG`: `false`.
 - `DATABASE_URL`: the connection string for a persistent PostgreSQL database.
+- `DATABASE_SSL_CA_CERT_BASE64`: optional base64-encoded PEM CA certificate
+  when the database uses a private or self-signed CA.
 - `OLLAMA_URL`: a publicly reachable Ollama `/api/generate` endpoint.
 - `OLLAMA_MODEL`: a model available at that endpoint, if not `gemma3:4b`.
 - `ALLOWED_HOSTS`: add any custom domain not provided by Vercel's deployment
@@ -62,6 +64,15 @@ complete, externally reachable connection URL provided by your database host,
 then redeploy. An unresolved template in `DATABASE_URL` causes Django to stop
 with a configuration error instead of attempting a connection to the
 placeholder.
+
+For Railway MySQL, also set `DATABASE_SSL_CA_CERT_BASE64` to the base64-encoded
+PEM CA certificate from the MySQL server's certificate chain. Django validates
+the certificate against this CA; hostname checking is disabled for this custom
+CA because Railway's generated MySQL certificate does not match its public TCP
+proxy hostname. Railway's generated certificate also omits an X.509 extension
+required by strict-mode checks, so those extension-policy checks are relaxed;
+certificate-chain validation against the configured CA remains required.
+Leave this variable unset for databases using a publicly trusted certificate.
 
 Vercel's function filesystem is not persistent, so SQLite is suitable only for
 local development. This project's Vercel build does not run database

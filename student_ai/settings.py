@@ -1,3 +1,5 @@
+import base64
+import binascii
 import os
 import ssl
 from pathlib import Path
@@ -20,6 +22,25 @@ def _host_list(raw_value, default=""):
         if candidate and candidate not in values:
             values.append(candidate)
     return values
+
+
+def _mysql_ssl_context(ca_certificate_base64=None):
+    if not ca_certificate_base64:
+        return ssl.create_default_context()
+
+    try:
+        ca_certificate = base64.b64decode(
+            ca_certificate_base64, validate=True
+        ).decode("ascii")
+        context = ssl.create_default_context(cadata=ca_certificate)
+    except (binascii.Error, UnicodeDecodeError, ssl.SSLError, ValueError) as exc:
+        raise ImproperlyConfigured(
+            "DATABASE_SSL_CA_CERT_BASE64 must contain a base64-encoded PEM CA certificate."
+        ) from exc
+
+    context.check_hostname = False
+    context.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    return context
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -107,7 +128,9 @@ if DATABASE_URL:
         options = DATABASES["default"].setdefault("OPTIONS", {})
         options.pop("ssl_mode", None)
         options.pop("sslmode", None)
-        options["ssl"] = ssl.create_default_context()
+        options["ssl"] = _mysql_ssl_context(
+            os.environ.get("DATABASE_SSL_CA_CERT_BASE64")
+        )
 else:
     DATABASES = {
         "default": {

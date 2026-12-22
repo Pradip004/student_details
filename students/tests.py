@@ -1,9 +1,31 @@
+import base64
+import ssl
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from student_ai.settings import _mysql_ssl_context
+
 from .models import Student
+
+
+class DatabaseSSLSettingsTests(SimpleTestCase):
+    @patch("student_ai.settings.ssl.create_default_context")
+    def test_custom_ca_is_used_without_hostname_check(self, create_context):
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.verify_flags = ssl.VERIFY_X509_STRICT
+        create_context.return_value = context
+        ca_certificate = base64.b64encode(b"PEM certificate").decode("ascii")
+
+        result = _mysql_ssl_context(ca_certificate)
+
+        self.assertIs(result, context)
+        create_context.assert_called_once_with(cadata="PEM certificate")
+        self.assertFalse(context.check_hostname)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertFalse(context.verify_flags & ssl.VERIFY_X509_STRICT)
 
 
 class AskAISearchHistoryTests(TestCase):
