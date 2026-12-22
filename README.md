@@ -54,9 +54,18 @@ environment variables before deploying:
 - `CSRF_TRUSTED_ORIGINS`: optional for custom domains; Vercel deployment URLs
   and `*.vercel.app` origins are trusted automatically by Django.
 
-SQLite is suitable only for local development; Vercel's function filesystem is
-not persistent. Production builds run `python manage.py migrate --noinput`
-against the configured database and fail if `DATABASE_URL` is missing. The
-application routes do not require a sign-in; `/admin/` remains protected and
-requires a superuser. Never commit database URLs, secrets, or local environment
-files.
+Use a persistent database with a connection URL that Vercel can reach. Do not
+copy Railway's `${{...}}` variable references or use a Railway private-domain
+host in Vercel: those references are expanded by Railway, not Vercel, and its
+private network is not reachable from Vercel. Set `DATABASE_URL` to the
+complete, externally reachable connection URL provided by your database host,
+then redeploy. An unresolved template in `DATABASE_URL` causes Django to stop
+with a configuration error instead of attempting a connection to the
+placeholder.
+
+Vercel's function filesystem is not persistent, so SQLite is suitable only for
+local development. This project's Vercel build does not run database
+migrations; after configuring the database, run
+`python manage.py migrate --noinput` against it once. The application routes do
+not require a sign-in; `/admin/` remains protected and requires a superuser.
+Never commit database URLs, secrets, or local environment files.

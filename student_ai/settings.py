@@ -1,8 +1,10 @@
 import os
+import ssl
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.contrib.messages import constants as message_constants
+from django.core.exceptions import ImproperlyConfigured
 
 
 def _host_list(raw_value, default=""):
@@ -22,7 +24,9 @@ def _host_list(raw_value, default=""):
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
-DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG", "false" if os.environ.get("VERCEL") else "true"
+).lower() == "true"
 ALLOWED_HOSTS = _host_list(os.environ.get("ALLOWED_HOSTS"), "localhost,127.0.0.1")
 for host in (
     os.environ.get("VERCEL_URL"),
@@ -88,12 +92,22 @@ TEMPLATES = [{
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 if DATABASE_URL:
+    if "${{" in DATABASE_URL or "}}" in DATABASE_URL:
+        raise ImproperlyConfigured(
+            "DATABASE_URL contains an unresolved environment-variable reference. "
+            "Set a complete database URL in the deployment environment."
+        )
     import dj_database_url
 
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL, conn_max_age=600, ssl_require=not DEBUG)
     }
+    if DATABASES["default"]["ENGINE"] == "django.db.backends.mysql" and not DEBUG:
+        options = DATABASES["default"].setdefault("OPTIONS", {})
+        options.pop("ssl_mode", None)
+        options.pop("sslmode", None)
+        options["ssl"] = ssl.create_default_context()
 else:
     DATABASES = {
         "default": {
