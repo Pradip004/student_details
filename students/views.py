@@ -121,7 +121,7 @@ def ask_ai(request):
                 f"Uploaded document text:\n{document_text}"
             )
         try:
-            raw = ai_helper.ask_gemma(question)
+            raw = ai_helper.ask_openai(question)
         except ai_helper.AIServiceError as exc:
             messages.error(request, str(exc))
         else:

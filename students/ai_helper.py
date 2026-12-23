@@ -1,4 +1,4 @@
-"""Gemma (via Ollama) turns a question into JSON filters.
+"""OpenAI turns a question into JSON filters.
 The output is untrusted: it is checked against an allowlist and never used as SQL."""
 import json
 import re
@@ -11,7 +11,7 @@ class AIServiceError(Exception):
     pass
 
 
-PROMPT_TEMPLATE = """You convert a question about people into a JSON filter object.
+SYSTEM_PROMPT = """You convert a question about people into a JSON filter object.
 Reply with ONE JSON object only. No explanation, no markdown.
 
 Allowed keys (omit any key the question does not mention):
@@ -36,8 +36,6 @@ Question: Show people with pending fees
 {{"fees_paid": false}}
 Question: Find Priya in ECE
 {{"name": "Priya", "department": "ECE"}}
-
-Question: {question}
 """
 
 TEXT_KEYS = {"department": 80, "class_name": 40, "roll_number": 30, "name": 120}
@@ -45,28 +43,52 @@ NUMBER_KEYS = ("marks_gt", "marks_lt", "attendance_gt", "attendance_lt")
 EXPORT_FORMATS = ("xlsx", "docx", "pdf")
 
 
-def ask_gemma(question):
-    payload = {"model": settings.OLLAMA_MODEL,
-               "prompt": PROMPT_TEMPLATE.format(question=question.strip()),
-               "stream": False, "format": "json", "options": {"temperature": 0}}
+def ask_openai(question):
+    api_key = settings.OPENAI_API_KEY.strip()
+    if not api_key:
+        raise AIServiceError(
+            "OpenAI is not configured. Set OPENAI_API_KEY in the deployment environment."
+        )
+
+    payload = {
+        "model": settings.OPENAI_MODEL,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": question.strip()},
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": 0,
+    }
     try:
-        response = requests.post(settings.OLLAMA_URL, json=payload,
-                                 timeout=settings.OLLAMA_TIMEOUT)
+        response = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json=payload,
+            timeout=settings.OPENAI_TIMEOUT,
+        )
     except requests.exceptions.ConnectionError:
-        raise AIServiceError("Cannot reach the AI service. Make sure Ollama is running.")
+        raise AIServiceError("Cannot reach OpenAI. Check the service and try again.")
     except requests.exceptions.Timeout:
         raise AIServiceError("The AI service took too long to respond. Please try again.")
     except requests.exceptions.RequestException:
         raise AIServiceError("Unexpected problem while contacting the AI service.")
 
+    if response.status_code in (401, 403):
+        raise AIServiceError("OpenAI rejected the API key. Check OPENAI_API_KEY.")
     if response.status_code == 404:
-        raise AIServiceError(f"Model '{settings.OLLAMA_MODEL}' not found. "
-                             f"Run 'ollama pull {settings.OLLAMA_MODEL}'.")
+        raise AIServiceError(
+            f"OpenAI model '{settings.OPENAI_MODEL}' was not found. "
+            "Check OPENAI_MODEL."
+        )
+    if response.status_code == 429:
+        raise AIServiceError("OpenAI rate limit or quota reached. Please try again later.")
     if response.status_code != 200:
         raise AIServiceError(f"AI service error (HTTP {response.status_code}).")
     try:
-        text = response.json().get("response", "")
+        text = response.json()["choices"][0]["message"]["content"]
     except ValueError:
+        raise AIServiceError("The AI service sent an unreadable reply.")
+    except (KeyError, IndexError, TypeError):
         raise AIServiceError("The AI service sent an unreadable reply.")
     return parse_model_json(text)
 

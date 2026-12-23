@@ -2,12 +2,48 @@ import base64
 import ssl
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from student_ai.settings import _mysql_ssl_context
 
+from .ai_helper import AIServiceError, ask_openai
 from .models import Student
+
+
+class OpenAIIntegrationTests(SimpleTestCase):
+    @override_settings(
+        OPENAI_API_KEY="test-key",
+        OPENAI_MODEL="test-model",
+        OPENAI_TIMEOUT=17,
+    )
+    @patch("students.ai_helper.requests.post")
+    def test_sends_json_mode_chat_completion_request(self, post):
+        response = post.return_value
+        response.status_code = 200
+        response.json.return_value = {
+            "choices": [{"message": {"content": '{"name": "Maya"}'}}]
+        }
+
+        result = ask_openai("Find Maya")
+
+        self.assertEqual(result, {"name": "Maya"})
+        post.assert_called_once()
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], "https://api.openai.com/v1/chat/completions")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
+        self.assertEqual(kwargs["json"]["model"], "test-model")
+        self.assertEqual(kwargs["json"]["messages"][1]["content"], "Find Maya")
+        self.assertEqual(kwargs["json"]["response_format"], {"type": "json_object"})
+        self.assertEqual(kwargs["timeout"], 17)
+
+    @override_settings(OPENAI_API_KEY="")
+    @patch("students.ai_helper.requests.post")
+    def test_missing_api_key_fails_before_network_request(self, post):
+        with self.assertRaisesRegex(AIServiceError, "Set OPENAI_API_KEY"):
+            ask_openai("Find Maya")
+
+        post.assert_not_called()
 
 
 class DatabaseSSLSettingsTests(SimpleTestCase):
@@ -41,9 +77,9 @@ class AskAISearchHistoryTests(TestCase):
             department="Science",
         )
 
-    @patch("students.views.ai_helper.ask_gemma")
-    def test_sidebar_reopens_a_previous_search(self, ask_gemma):
-        ask_gemma.side_effect = [{"name": "Maya"}, {"name": "Jordan"}]
+    @patch("students.views.ai_helper.ask_openai")
+    def test_sidebar_reopens_a_previous_search(self, ask_openai):
+        ask_openai.side_effect = [{"name": "Maya"}, {"name": "Jordan"}]
 
         self.client.post(reverse("ask_ai"), {"question": "Find Maya"})
         first_search = self.client.session["search_history"][0]

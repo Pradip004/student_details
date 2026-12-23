@@ -24,5 +24,7 @@ services:
         fromDatabase:
           name: smart-student-db
           property: connectionString
-      - key: OLLAMA_URL
+      - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini

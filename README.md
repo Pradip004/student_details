@@ -19,8 +19,10 @@ By default, local development uses the ignored `db.sqlite3` file. To use MySQL
 or PostgreSQL, set `DATABASE_URL` in the environment. Never commit database
 files or credentials.
 
-AI search uses Ollama. Set `OLLAMA_URL` to a reachable Ollama `/api/generate`
-endpoint and optionally set `OLLAMA_MODEL` before running searches.
+AI search uses the OpenAI API. Set `OPENAI_API_KEY` in your environment before
+running searches. `OPENAI_MODEL` is optional and defaults to `gpt-4o-mini`.
+Search questions and extracted text from uploaded documents are sent to OpenAI;
+do not submit sensitive information unless your use of that service permits it.
 
 ## Render deployment
 
@@ -28,8 +30,8 @@ endpoint and optionally set `OLLAMA_MODEL` before running searches.
 2. Create the Render Blueprint from `render.yaml`. Review Render's current
    service and database charges before provisioning; the Blueprint uses
    persistent paid service tiers.
-3. Set `OLLAMA_URL` in the Render service environment to your hosted Ollama
-   endpoint. Do not commit credentials or tokens.
+3. Set `OPENAI_API_KEY` in the Render service environment. Do not commit API
+   keys or tokens.
 4. Create a superuser only if you need the protected Django admin at `/admin/`.
 5. The local database is intentionally excluded from Git and is not copied to
    the hosted database.
@@ -50,8 +52,8 @@ environment variables before deploying:
   database.
 - `DATABASE_SSL_CA_CERT_BASE64`: optional base64-encoded PEM CA certificate
   when the database uses a private or self-signed CA.
-- `OLLAMA_URL`: a publicly reachable Ollama `/api/generate` endpoint.
-- `OLLAMA_MODEL`: a model available at that endpoint, if not `gemma3:4b`.
+- `OPENAI_API_KEY`: an API key for OpenAI.
+- `OPENAI_MODEL`: optional; defaults to `gpt-4o-mini`.
 - `ALLOWED_HOSTS`: add any custom domain not provided by Vercel's deployment
   environment.
 - `CSRF_TRUSTED_ORIGINS`: optional for custom domains; Vercel deployment URLs
