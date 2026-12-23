@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.contrib import messages
+from django.contrib.messages import get_messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
@@ -13,6 +14,14 @@ from .models import Student
 
 def _search_history(request):
     return request.session.get("search_history", [])
+
+
+def _discard_stale_ai_alerts(request):
+    storage = get_messages(request)
+    for message in list(storage):
+        text = str(message)
+        if "OpenAI rejected" in text or "OPENAI_API_KEY" in text:
+            storage.discard(message)
 
 
 
@@ -103,6 +112,7 @@ def import_excel(request):
 
 
 def ask_ai(request):
+    _discard_stale_ai_alerts(request)
     form = AskAIForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         question = form.cleaned_data["question"].strip()
@@ -150,6 +160,7 @@ def ask_ai(request):
 
 
 def ai_results(request):
+    _discard_stale_ai_alerts(request)
     history = _search_history(request)
     history_id = request.GET.get("history")
     selected_search = next(

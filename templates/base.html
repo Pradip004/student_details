@@ -189,7 +189,7 @@
 </nav>
 <main class="container app-main">
   {% for message in messages %}
-    {% if "OPENAI_API_KEY" not in message and "OpenAI rejected" not in message %}
+    {% if "OPENAI_API_KEY" not in message.message and "OpenAI rejected" not in message.message %}
       <div class="alert alert-{{ message.tags }}">{{ message }}</div>
     {% endif %}
   {% endfor %}
