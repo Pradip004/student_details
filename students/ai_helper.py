@@ -46,9 +46,7 @@ EXPORT_FORMATS = ("xlsx", "docx", "pdf")
 def ask_openai(question):
     api_key = settings.OPENAI_API_KEY.strip()
     if not api_key:
-        raise AIServiceError(
-            "OpenAI is not configured. Set OPENAI_API_KEY in the deployment environment."
-        )
+        return parse_local_filters(question)
 
     payload = {
         "model": settings.OPENAI_MODEL,
@@ -67,23 +65,20 @@ def ask_openai(question):
             timeout=settings.OPENAI_TIMEOUT,
         )
     except requests.exceptions.ConnectionError:
-        raise AIServiceError("Cannot reach OpenAI. Check the service and try again.")
+        return parse_local_filters(question)
     except requests.exceptions.Timeout:
-        raise AIServiceError("The AI service took too long to respond. Please try again.")
+        return parse_local_filters(question)
     except requests.exceptions.RequestException:
-        raise AIServiceError("Unexpected problem while contacting the AI service.")
+        return parse_local_filters(question)
 
     if response.status_code in (401, 403):
-        raise AIServiceError("OpenAI rejected the API key. Check OPENAI_API_KEY.")
+        return parse_local_filters(question)
     if response.status_code == 404:
-        raise AIServiceError(
-            f"OpenAI model '{settings.OPENAI_MODEL}' was not found. "
-            "Check OPENAI_MODEL."
-        )
+        return parse_local_filters(question)
     if response.status_code == 429:
-        raise AIServiceError("OpenAI rate limit or quota reached. Please try again later.")
+        return parse_local_filters(question)
     if response.status_code != 200:
-        raise AIServiceError(f"AI service error (HTTP {response.status_code}).")
+        return parse_local_filters(question)
     try:
         text = response.json()["choices"][0]["message"]["content"]
     except ValueError:
@@ -107,6 +102,89 @@ def parse_model_json(text):
     if not isinstance(data, dict):
         raise AIServiceError("The AI did not return a usable answer. Try rephrasing.")
     return data
+
+
+def parse_local_filters(question):
+    """Best-effort rule-based parsing when OpenAI is unavailable."""
+    text = re.sub(r"\s+", " ", (question or "").strip())
+    lower = text.lower()
+    result = {}
+
+    above_field = re.search(
+        r"(marks?|scores?|attendance|fees?)\s*(?:above|over|greater(?:\s+than)?|more(?:\s+than)?|>|>=)\s*(\d+(?:\.\d+)?)",
+        lower,
+    )
+    below_field = re.search(
+        r"(marks?|scores?|attendance)\s*(?:below|under|less(?:\s+than)?|<|<=)\s*(\d+(?:\.\d+)?)",
+        lower,
+    )
+    number_after = re.search(
+        r"(?:above|over|greater(?:\s+than)?|more(?:\s+than)?|>|>=)\s*(\d+(?:\.\d+)?)",
+        lower,
+    )
+    number_after_below = re.search(
+        r"(?:below|under|less(?:\s+than)?|<|<=)\s*(\d+(?:\.\d+)?)",
+        lower,
+    )
+
+    if above_field:
+        field, value = above_field.group(1), above_field.group(2)
+        key = "attendance_gt" if "attendance" in field else "marks_gt"
+        result[key] = float(value)
+    elif below_field:
+        field, value = below_field.group(1), below_field.group(2)
+        key = "attendance_lt" if "attendance" in field else "marks_lt"
+        result[key] = float(value)
+    elif number_after:
+        value = number_after.group(1)
+        key = "attendance_gt" if "attendance" in lower else "marks_gt"
+        result[key] = float(value)
+    elif number_after_below:
+        value = number_after_below.group(1)
+        key = "attendance_lt" if "attendance" in lower else "marks_lt"
+        result[key] = float(value)
+
+    if re.search(r"\b(pending|unpaid|not\s+paid|due)\b", lower):
+        result["fees_paid"] = False
+    elif re.search(r"\b(paid|fees?\s+cleared|fees?\s+complete)\b", lower):
+        result["fees_paid"] = True
+
+    department_match = re.search(
+        r"\b(cse|ece|eee|it|me|mechanical|civil|design|science|arts|commerce)\b",
+        lower,
+    )
+    if department_match:
+        result["department"] = department_match.group(1).upper()
+
+    class_match = re.search(r"\b(?:class|section)\s*[:=-]?\s*([a-z0-9 -]{1,40}?)(?:\s+(?:with|and|where)|$)", lower)
+    if class_match:
+        value = re.sub(r"\b(?:from|of)\b", "", class_match.group(1)).strip()
+        if value:
+            result["class_name"] = value[:40]
+
+    roll_match = re.search(r"\b(?:roll(?:\s+number)?|enrollment(?:\s+number)?|registration)\s*[:=-]?\s*([a-z0-9-]+)", lower)
+    if roll_match:
+        result["roll_number"] = roll_match.group(1)[:30]
+
+    name_match = re.search(
+        r"\b(?:find|search\s+for|show)\s+(?:the\s+)?(?:person\s+)?(?:named\s+)?([a-z][a-z.' -]{1,80}?)(?=\s+(?:in|with|from|where|who|having|whose|above|below|over|under)\b|[,.?!]|$)",
+        lower,
+    )
+    if name_match:
+        name = re.sub(r"\s+", " ", name_match.group(1)).strip(" .")
+        if name and name not in {"student", "students", "person", "people"}:
+            result["name"] = name[:120]
+
+    limit_match = re.search(r"\b(?:top|first|limit)\s+(\d+)\b", lower)
+    if limit_match:
+        result["limit"] = int(limit_match.group(1))
+
+    format_match = re.search(r"\b(xlsx|excel|docx|word|pdf)\b", lower)
+    if format_match:
+        found = format_match.group(1)
+        result["export_format"] = "xlsx" if found == "excel" else ("docx" if found == "word" else found)
+
+    return result
 
 
 def validate_filters(raw):

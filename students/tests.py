@@ -39,11 +39,36 @@ class OpenAIIntegrationTests(SimpleTestCase):
 
     @override_settings(OPENAI_API_KEY="")
     @patch("students.ai_helper.requests.post")
-    def test_missing_api_key_fails_before_network_request(self, post):
-        with self.assertRaisesRegex(AIServiceError, "Set OPENAI_API_KEY"):
-            ask_openai("Find Maya")
+    def test_missing_api_key_uses_local_parser(self, post):
+        result = ask_openai("Find Maya")
 
+        self.assertEqual(result["name"], "maya")
         post.assert_not_called()
+
+    @override_settings(OPENAI_API_KEY="")
+    def test_local_parser_handles_marks_query(self):
+        result = ask_openai("above 50 students")
+
+        self.assertEqual(result["marks_gt"], 50)
+
+    @override_settings(OPENAI_API_KEY="")
+    def test_local_parser_handles_attendance_below_query(self):
+        result = ask_openai("attendance below 75")
+
+        self.assertEqual(result["attendance_lt"], 75)
+
+    @override_settings(
+        OPENAI_API_KEY="test-key",
+        OPENAI_MODEL="test-model",
+        OPENAI_TIMEOUT=17,
+    )
+    @patch("students.ai_helper.requests.post")
+    def test_rejected_key_uses_local_parser(self, post):
+        post.return_value.status_code = 401
+
+        result = ask_openai("above 50 students")
+
+        self.assertEqual(result["marks_gt"], 50)
 
 
 class DatabaseSSLSettingsTests(SimpleTestCase):
